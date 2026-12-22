@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = 3100;
+export const STUDIO_PASSWORD = "e2e-only-password";
 
 export default defineConfig({
   testDir: "e2e",
@@ -11,5 +12,10 @@ export default defineConfig({
     command: `npm run build && npm start -- --port ${PORT}`,
     url: `http://localhost:${PORT}`,
     timeout: 180_000,
+    env: {
+      DATABASE_URL: process.env.TEST_DATABASE_URL ?? "postgres://postgres:postgres@localhost:5433/postgres",
+      STUDIO_PASSWORD,
+      STUDIO_SECRET: "e2e-only-secret-that-is-long-enough",
+    },
   },
 });
