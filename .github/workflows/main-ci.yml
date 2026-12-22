@@ -5,10 +5,14 @@ on:
     branches: ["main"]
 
 jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+
   update-image-tag:
+    needs: checks
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v1
+    - uses: actions/checkout@v4
     - name: Log in to Dockerhub
       env:
         DOCKER_USERNAME: ${{secrets.DOCKER_USERNAME}}
