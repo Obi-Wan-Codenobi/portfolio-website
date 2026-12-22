@@ -1,4 +1,3 @@
-
 interface FileNode {
   name: string;
   isDirectory: boolean;
@@ -29,6 +28,7 @@ export class FileTree {
     };
     this.currentNode = this.root;
     this.root.children!['.'] = this.root;
+    this.root.children!['..'] = this.root;
   }
 
   addNode(
@@ -65,30 +65,24 @@ export class FileTree {
   }
 
   navigate(path: string): boolean {
-    let targetNode = path.startsWith('/') ? this.root : this.currentNode;
-    if (path === '/') {
-      this.currentNode = this.root;
-      return true;
-    }
-
-    const parts = path
-      .replace(/^\/|\/$/g, '')
-      .split('/')
-      .filter((p) => p);
-
-    for (const part of parts) {
-      if (!targetNode.isDirectory || !targetNode.children![part]) {
-        return false;
-      }
-      targetNode = targetNode.children![part];
-    }
-
-    this.currentNode = targetNode;
+    const target = this.resolve(path);
+    if (!target?.isDirectory) return false;
+    this.currentNode = target;
     return true;
   }
 
-  getNodeInfo(name?: string): NodeInfo | null {
-    const node = name ? this.currentNode.children?.[name] : this.currentNode;
+  private resolve(path: string): FileNode | null {
+    let node = path.startsWith('/') ? this.root : this.currentNode;
+    for (const part of path.split('/').filter((p) => p)) {
+      const child = node.children && Object.hasOwn(node.children, part) ? node.children[part] : null;
+      if (!child) return null;
+      node = child;
+    }
+    return node;
+  }
+
+  getNodeInfo(path?: string): NodeInfo | null {
+    const node = path ? this.resolve(path) : this.currentNode;
     if (!node) {
       return null;
     }

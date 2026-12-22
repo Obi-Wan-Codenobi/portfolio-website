@@ -1,39 +1,38 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
-import Menu from "@/components/menu-bar"
-import Terminal2 from "@/components/terminal2-overlay"
-
+import type { Metadata, Viewport } from "next";
+import { Geist_Mono, Workbench } from "next/font/google";
+import Television from "@/components/set/television";
+import { BEFORE_PAINT_SCRIPT } from "@/lib/before-paint";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const mono = Geist_Mono({ variable: "--font-mono", subsets: ["latin"] });
+
+const display = Workbench({
+  variable: "--font-display",
   subsets: ["latin"],
+  axes: ["BLED", "SCAN"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+const description =
+  "Kodenobi's corner of the internet: projects, posts, a shell and three chickens, broadcast on an old CRT.";
 
 export const metadata: Metadata = {
-  title: "Kodenobi's Blog",
-  description: "A blog/portfolio website",
+  metadataBase: new URL("https://kadesingleton.com"),
+  title: { default: "Kodenobi's Blog", template: "%s | Kodenobi" },
+  description,
+  openGraph: { title: "Kodenobi's Blog", description, type: "website" },
+  twitter: { card: "summary_large_image" },
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export const viewport: Viewport = { themeColor: "#161513" };
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      > 
-        <Terminal2>
-        <Menu/>
-        <div className="w-full px-16  py-6">{children}</div>
-        </Terminal2>
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: BEFORE_PAINT_SCRIPT }} />
+      </head>
+      <body className={`${mono.variable} ${display.variable}`}>
+        <Television>{children}</Television>
       </body>
     </html>
   );
