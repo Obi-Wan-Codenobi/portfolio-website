@@ -30,7 +30,7 @@ export default async function LinkProject({ params, searchParams }: Props) {
 
   return (
     <>
-      <StudioNav />
+      <StudioNav current="Links" />
       <p>
         <Link href="/studio/links">All projects</Link>
       </p>

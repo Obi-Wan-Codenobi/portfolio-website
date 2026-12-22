@@ -847,6 +847,11 @@
   white-space: nowrap;
 }
 
+.page-cell {
+  min-width: 11rem;
+  overflow-wrap: anywhere;
+}
+
 .link-cell {
   min-width: 18rem;
   overflow-wrap: anywhere;
