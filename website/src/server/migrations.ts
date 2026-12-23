@@ -1,0 +1,34 @@
+export const MIGRATIONS = [
+  `
+  create table link_projects (
+    id bigint generated always as identity primary key,
+    name text not null,
+    created_at timestamptz not null default now()
+  );
+
+  create table links (
+    id bigint generated always as identity primary key,
+    project_id bigint not null references link_projects on delete cascade,
+    slug text not null,
+    label text not null,
+    destination text not null,
+    active boolean not null default true,
+    created_at timestamptz not null default now()
+  );
+  create unique index links_slug on links (lower(slug));
+  create index links_project on links (project_id);
+
+  create table link_clicks (
+    id bigint generated always as identity primary key,
+    link_id bigint not null references links on delete cascade,
+    clicked_at timestamptz not null default now(),
+    network text not null,
+    bot boolean not null,
+    referrer text,
+    country text,
+    device text not null,
+    browser text not null
+  );
+  create index link_clicks_link_time on link_clicks (link_id, clicked_at);
+  `,
+];

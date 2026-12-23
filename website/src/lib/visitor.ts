@@ -16,3 +16,9 @@ export function osName(userAgent: string): string {
   if (ua.includes("linux")) return "Linux";
   return "an unknown machine";
 }
+
+export function deviceKind(userAgent: string): "Phone" | "Tablet" | "Desktop" {
+  if (/ipad|tablet|android(?!.*mobile)/i.test(userAgent)) return "Tablet";
+  if (/mobile|iphone/i.test(userAgent)) return "Phone";
+  return "Desktop";
+}

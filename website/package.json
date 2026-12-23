@@ -9,12 +9,15 @@
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "db": "docker run --rm -d --name portfolio-db -e POSTGRES_PASSWORD=postgres -p 127.0.0.1:5433:5432 postgres:16-alpine"
   },
   "dependencies": {
     "gray-matter": "^4.0.3",
+    "isbot": "^5.2.6",
     "next": "^15.5.31",
     "postcss": "^8.5.3",
+    "postgres": "^4.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-markdown": "^10.1.0"
