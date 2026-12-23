@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Workbench } from "next/font/google";
 import Television from "@/components/set/television";
+import Tracker from "@/components/tracker";
 import { BEFORE_PAINT_SCRIPT } from "@/lib/before-paint";
 import "./globals.css";
 
@@ -33,6 +34,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       </head>
       <body className={`${mono.variable} ${display.variable}`}>
         <Television>{children}</Television>
+        <Tracker />
       </body>
     </html>
   );

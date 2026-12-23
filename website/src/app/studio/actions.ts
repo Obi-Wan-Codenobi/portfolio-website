@@ -39,7 +39,7 @@ export async function signIn(_: FormState, form: FormData): Promise<FormState> {
     maxAge: SESSION_SECONDS,
     path: "/",
   });
-  redirect("/studio/links");
+  redirect("/studio");
 }
 
 export async function signOut(): Promise<void> {

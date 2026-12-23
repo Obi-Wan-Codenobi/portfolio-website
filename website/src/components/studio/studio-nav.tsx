@@ -1,11 +1,22 @@
+import Link from "next/link";
 import { signOut } from "@/app/studio/actions";
 
-export default function StudioNav() {
+const SECTIONS = [
+  { name: "Visitors", path: "/studio" },
+  { name: "Links", path: "/studio/links" },
+] as const;
+
+export default function StudioNav({ current }: { current: (typeof SECTIONS)[number]["name"] }) {
   return (
-    <div className="studio-nav">
+    <nav className="studio-nav" aria-label="Studio">
+      {SECTIONS.map(({ name, path }) => (
+        <Link key={name} href={path} aria-current={name === current ? "true" : undefined}>
+          {name}
+        </Link>
+      ))}
       <form action={signOut}>
         <button className="studio-button">Sign out</button>
       </form>
-    </div>
+    </nav>
   );
 }

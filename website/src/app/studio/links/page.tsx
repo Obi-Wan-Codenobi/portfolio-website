@@ -9,7 +9,7 @@ export default async function LinkProjects() {
   const projects = await listProjects();
   return (
     <>
-      <StudioNav />
+      <StudioNav current="Links" />
       <h1>Links</h1>
       <p className="lede">Group links to the same thing in a project, then see which one people click.</p>
       <ProjectForm />

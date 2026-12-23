@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { FEEDBACK_URL } from "@/lib/resume";
 
 export const metadata: Metadata = { title: "About" };
@@ -93,6 +94,9 @@ export default function About() {
           I&apos;m currently really inspired by early 2000&apos;s websites and all the aura they had with
           them, which is kind of what I am trying to base this website around. Also, I do not consider myself
           a front-end engineer whatsoever.
+        </p>
+        <p>
+          This site counts its visitors. <Link href="/privacy">Here is what it keeps</Link>.
         </p>
       </section>
     </article>

@@ -31,4 +31,24 @@ export const MIGRATIONS = [
   );
   create index link_clicks_link_time on link_clicks (link_id, clicked_at);
   `,
+  `
+  create table page_views (
+    id uuid primary key,
+    session uuid not null,
+    visitor text not null,
+    network text not null,
+    path text not null,
+    started_at timestamptz not null,
+    engaged_ms int not null,
+    scroll_depth int not null,
+    interacted boolean not null,
+    bot_reasons text[] not null,
+    referrer text,
+    country text,
+    device text not null,
+    browser text not null
+  );
+  create index page_views_started on page_views (started_at);
+  create index page_views_session on page_views (session, started_at);
+  `,
 ];

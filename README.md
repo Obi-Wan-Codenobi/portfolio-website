@@ -48,9 +48,19 @@ the scanlines, static and magnet stains, and `sound.ts` makes the noises.
 `/studio` is private and signed into with `STUDIO_PASSWORD`. If any of the three
 values above is missing it stays off and the rest of the site is unaffected.
 
+- **Visitors** (`/studio`): who came, which pages they read, for how long, where
+  they went next and where they left. Time only counts while the page is in view
+  and the visitor was active in the last minute.
 - **Links** (`/studio/links`): paste an address and get
   `kadesingleton.com/go/<host>/<path>`, which logs the click and redirects. Links
   to the same thing go in one project so they can be compared.
+
+Visitors are told apart by a hash of their browser's fingerprint and IP address;
+neither is stored as is. Anyone whose browser gives itself away as automated is a
+bot, anyone who moved, typed, tapped or scrolled is a person, and the rest are
+unproven. Signed-in visits and browsers that send Global Privacy Control are not
+recorded. `/privacy` tells visitors all this, so keep it true when changing
+`website/src/components/tracker.tsx`.
 
 Tables are created on first use from `website/src/server/migrations.ts`. Add new
 migrations to the end of that list and never edit one that has shipped.

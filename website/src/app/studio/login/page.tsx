@@ -4,7 +4,7 @@ import { studioConfig } from "@/server/config";
 import { isOwner } from "@/server/owner";
 
 export default async function Login() {
-  if (await isOwner()) redirect("/studio/links");
+  if (await isOwner()) redirect("/studio");
   return (
     <>
       <h1>Studio</h1>

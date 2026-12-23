@@ -1,13 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-import { STUDIO_PASSWORD } from "../playwright.config";
-
-async function signIn(page: Page) {
-  await page.goto("/studio");
-  await expect(page).toHaveURL(/\/studio\/login$/);
-  await page.getByLabel("Password").fill(STUDIO_PASSWORD);
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await page.waitForURL(/\/studio(?!\/login)/);
-}
+import { expect, test } from "@playwright/test";
+import { signIn } from "./sign-in";
 
 const BROWSER = { "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/140.0 Safari/537.36" };
 

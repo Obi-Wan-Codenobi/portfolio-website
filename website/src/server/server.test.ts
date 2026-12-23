@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { readConfig } from "./config";
 import { createRateLimit } from "./rate-limit";
 import { createSession, passwordMatches, SESSION_SECONDS, sessionIsValid } from "./session";
-import { readVisit } from "./visit";
+import { externalReferrer, readVisit, visitorId } from "./visit";
 
 const keys = { password: "correct horse", secret: "s".repeat(32) };
 
@@ -72,4 +72,20 @@ describe("visits", () => {
     expect(visit({ "user-agent": "Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)" }).bot).toBe(true);
     expect(visit({}).bot).toBe(true);
   });
+});
+
+it("recognises a returning visitor by browser and address", () => {
+  const from = (ip: string) => new Headers({ "cf-connecting-ip": ip });
+  const id = visitorId("print", from("203.0.113.1"), keys.secret);
+  expect(id).toBe(visitorId("print", from("203.0.113.1"), keys.secret));
+  expect(id).not.toBe(visitorId("other", from("203.0.113.1"), keys.secret));
+  expect(id).not.toBe(visitorId("print", from("203.0.113.2"), keys.secret));
+  expect(id).not.toContain("203.0.113.1");
+});
+
+it("only counts other sites as referrers", () => {
+  expect(externalReferrer("https://www.kadesingleton.com/about", "kadesingleton.com")).toBeNull();
+  expect(externalReferrer("http://localhost:3000/", "localhost:3000")).toBeNull();
+  expect(externalReferrer("https://www.linkedin.com/in/x", "kadesingleton.com")).toBe("linkedin.com");
+  expect(externalReferrer("", "kadesingleton.com")).toBeNull();
 });
