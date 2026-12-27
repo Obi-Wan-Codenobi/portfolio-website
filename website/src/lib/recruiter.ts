@@ -24,12 +24,14 @@ export const PROFILE: Profile = {
   location: "Houston, TX",
   summary:
     "Back-end software engineer who builds APIs and cloud services in Go and JavaScript on AWS and Google Cloud, with data work in Python. Runs a personal Kubernetes cluster deployed through Argo CD with GitOps, and writes systems software in C and C++.",
+  email: "placeholder@example.com",
+  linkedin: "https://www.linkedin.com/in/placeholder",
   github: GITHUB_URL,
   website: CREATIVE_URL,
 };
 
 export const EDUCATION = [
-  { school: "Texas A&M University", detail: "Computer Science" },
+  { school: "Texas A&M University", detail: "B.S. Computer Science, 20XX" },
   { school: "Associate degree", detail: "Earned alongside high school" },
 ];
 

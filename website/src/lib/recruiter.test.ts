@@ -70,7 +70,8 @@ describe("resume content", () => {
   });
 
   it("shows only the contact details that exist", () => {
-    expect(contactLinks().map((link) => link.label)).toEqual(["GitHub", "Website"]);
+    const bare = contactLinks({ ...PROFILE, email: undefined, linkedin: undefined });
+    expect(bare.map((link) => link.label)).toEqual(["GitHub", "Website"]);
     const full = contactLinks({ ...PROFILE, email: "me@example.com", linkedin: "https://www.linkedin.com/in/me/" });
     expect(full).toEqual([
       { label: "Email", href: "mailto:me@example.com", text: "me@example.com" },
