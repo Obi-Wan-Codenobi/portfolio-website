@@ -13,6 +13,7 @@
     "db": "docker run --rm -d --name portfolio-db -e POSTGRES_PASSWORD=postgres -p 127.0.0.1:5433:5432 postgres:16-alpine"
   },
   "dependencies": {
+    "@react-pdf/renderer": "^4.9.2",
     "gray-matter": "^4.0.3",
     "isbot": "^5.2.6",
     "next": "^15.5.31",

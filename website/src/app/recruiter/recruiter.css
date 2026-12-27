@@ -1,0 +1,250 @@
+html:has(.resume),
+html:has(.resume) body {
+  height: auto;
+  overflow: visible;
+  background: #ffffff;
+}
+
+html:has(.resume) ::selection {
+  background: #1d4ed8;
+  color: #ffffff;
+}
+
+.resume {
+  --ink: #111827;
+  --muted: #4b5563;
+  --rule: #e5e7eb;
+  --accent: #1d4ed8;
+  min-height: 100vh;
+  background: #ffffff;
+  color: var(--ink);
+  font-family: var(--font-sans), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+.resume a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-thickness: 1px;
+}
+
+.resume a:hover {
+  text-decoration-thickness: 2px;
+}
+
+.resume :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.resume-bar {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0.5rem 1.5rem;
+  border-bottom: 1px solid var(--rule);
+  background: #f9fafb;
+  font-size: 0.875rem;
+}
+
+.resume .resume-bar a {
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.resume .resume-bar a:hover {
+  text-decoration: underline;
+}
+
+.resume-page {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 3rem 1.5rem 4rem;
+}
+
+.resume-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+}
+
+.resume h1 {
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.resume-headline {
+  margin-top: 0.375rem;
+  font-size: 1.125rem;
+  font-weight: 500;
+}
+
+.resume-muted {
+  color: var(--muted);
+}
+
+.resume .resume-download {
+  display: inline-block;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--ink);
+  border-radius: 0.375rem;
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.resume .resume-download:hover {
+  background: var(--ink);
+  color: #ffffff;
+}
+
+.resume-contacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.75rem;
+  margin-top: 1.25rem;
+  font-size: 0.9375rem;
+}
+
+.resume section {
+  margin-top: 2.5rem;
+}
+
+.resume h2 {
+  padding-bottom: 0.375rem;
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: 1rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.resume h3 {
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.resume-entry + .resume-entry {
+  margin-top: 1.5rem;
+}
+
+.resume-entry-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 1rem;
+}
+
+.resume-entry-head + .resume-entry-head {
+  margin-top: 0.75rem;
+}
+
+.resume-entry-head .resume-muted {
+  font-size: 0.9375rem;
+}
+
+.resume-entry ul {
+  margin-top: 0.5rem;
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+
+.resume-entry li + li {
+  margin-top: 0.25rem;
+}
+
+.resume-entry > p {
+  margin-top: 0.25rem;
+}
+
+.resume-skills > div {
+  display: grid;
+  grid-template-columns: 13rem 1fr;
+  gap: 1rem;
+}
+
+.resume-skills > div + div {
+  margin-top: 0.5rem;
+}
+
+.resume-skills dt {
+  font-weight: 600;
+}
+
+@media (max-width: 40rem) {
+  .resume-page {
+    padding-top: 2rem;
+  }
+
+  .resume h1 {
+    font-size: 1.875rem;
+  }
+
+  .resume-skills > div {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
+
+@media print {
+  @page {
+    margin: 0.6in;
+  }
+
+  .resume-bar,
+  .resume-download {
+    display: none !important;
+  }
+
+  .resume {
+    min-height: 0;
+    font-size: 10pt;
+    line-height: 1.45;
+  }
+
+  .resume-page {
+    max-width: none;
+    padding: 0;
+  }
+
+  .resume h1 {
+    font-size: 20pt;
+  }
+
+  .resume section {
+    margin-top: 14pt;
+  }
+
+  .resume h2 {
+    margin-bottom: 6pt;
+  }
+
+  .resume-entry + .resume-entry {
+    margin-top: 8pt;
+  }
+
+  .resume-entry,
+  .resume-entry-head {
+    break-inside: avoid;
+  }
+
+  .resume h2,
+  .resume h3 {
+    break-after: avoid;
+  }
+
+  .resume a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+}
