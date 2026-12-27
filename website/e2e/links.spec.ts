@@ -4,7 +4,7 @@ import { signIn } from "./sign-in";
 const BROWSER = { "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/140.0 Safari/537.36" };
 
 test("the studio is closed without the password", async ({ page }) => {
-  for (const path of ["/studio", "/studio/links", "/studio/links/1"]) {
+  for (const path of ["/studio", "/studio/links", "/studio/links/1", "/studio/infrastructure"]) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/studio\/login$/);
   }
@@ -12,6 +12,28 @@ test("the studio is closed without the password", async ({ page }) => {
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.locator(".studio-error")).toHaveText("Wrong password.");
   await expect(page).toHaveURL(/\/studio\/login$/);
+});
+
+test("infrastructure links show only to the signed-in owner", async ({ page, request }) => {
+  const tools = [
+    ["Argo CD", "argocd.kadesingleton.com"],
+    ["Grafana", "grafana.kadesingleton.com"],
+    ["Vault", "vault.kadesingleton.com"],
+  ];
+  for (const path of ["/studio/infrastructure", "/studio/login"]) {
+    const body = await (await request.get(path, { maxRedirects: 0 })).text();
+    for (const [, host] of tools) expect(body).not.toContain(host);
+  }
+
+  await signIn(page);
+  await page.getByRole("link", { name: "Infrastructure" }).click();
+  await expect(page.getByRole("heading", { name: "Infrastructure", level: 1 })).toBeVisible();
+  for (const [name, host] of tools) {
+    const link = page.getByRole("link", { name, exact: true });
+    await expect(link).toHaveAttribute("href", `https://${host}`);
+    await expect(link).toHaveAttribute("target", "_blank");
+    await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  }
 });
 
 test("a link that was never made leads to no signal", async ({ page }) => {
