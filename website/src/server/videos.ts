@@ -1,7 +1,5 @@
-import { createReadStream } from "node:fs";
-import { stat } from "node:fs/promises";
+import { open, stat, type FileHandle } from "node:fs/promises";
 import path from "node:path";
-import { Readable } from "node:stream";
 import { parseByteRange } from "@/lib/byte-range";
 
 function video(slug: string, title: string, seconds: number, campaign = "scary-history") {
@@ -30,6 +28,42 @@ export function findMediaFile(file: string): { path: string; type: string } | nu
   return { path: path.join(VIDEO_DIR, file), type: TYPES[path.extname(file) as keyof typeof TYPES] };
 }
 
+const CHUNK_BYTES = 64 * 1024;
+
+export function fileStream(file: string, start: number, end: number): ReadableStream<Uint8Array> {
+  let handle: FileHandle | undefined;
+  let position = start;
+  let closed = false;
+  const close = async () => {
+    if (closed) return;
+    closed = true;
+    await handle?.close().catch(() => {});
+  };
+  return new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      try {
+        handle ??= await open(file);
+        if (closed) return void (await handle.close().catch(() => {}));
+        const length = Math.min(CHUNK_BYTES, end - position + 1);
+        const { bytesRead, buffer } =
+          length > 0 ? await handle.read(new Uint8Array(length), 0, length, position) : { bytesRead: 0, buffer: null };
+        if (closed) return;
+        if (bytesRead === 0 || !buffer) {
+          await close();
+          return controller.close();
+        }
+        position += bytesRead;
+        controller.enqueue(buffer.subarray(0, bytesRead));
+      } catch (error) {
+        if (closed) return;
+        await close();
+        controller.error(error);
+      }
+    },
+    cancel: close,
+  });
+}
+
 type ServeOptions = { cache?: string; download?: boolean };
 
 export async function serveMedia(
@@ -53,7 +87,7 @@ export async function serveMedia(
   }
 
   const { start, end } = range ?? { start: 0, end: size - 1 };
-  const body = Readable.toWeb(createReadStream(media.path, { start, end })) as ReadableStream;
+  const body = fileStream(media.path, start, end);
   return new Response(body, {
     status: range ? 206 : 200,
     headers: {
