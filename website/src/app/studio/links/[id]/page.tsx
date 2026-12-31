@@ -54,23 +54,23 @@ export default async function LinkProject({ params, searchParams }: Props) {
           />
           <h2>Links</h2>
           <div className="studio-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Link</th>
-                  <th>Clicks</th>
-                  <th>Visitors</th>
-                  <th>Share</th>
-                  <th>Last click</th>
-                  <th>
+            <table className="link-table" role="table">
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th role="columnheader">Link</th>
+                  <th role="columnheader">Clicks</th>
+                  <th role="columnheader">Visitors</th>
+                  <th role="columnheader">Share</th>
+                  <th role="columnheader">Last click</th>
+                  <th role="columnheader">
                     <span className="sr-only">Actions</span>
                   </th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup">
                 {report.links.map((link) => (
-                  <tr key={link.id}>
-                    <td className="link-cell">
+                  <tr key={link.id} role="row">
+                    <td role="cell" className="link-cell">
                       <strong>{link.label}</strong>
                       {!link.active && " (off)"}
                       <span>
@@ -78,14 +78,14 @@ export default async function LinkProject({ params, searchParams }: Props) {
                       </span>
                       <span className="meta">to {link.destination}</span>
                     </td>
-                    <td>{link.clicks.toLocaleString("en-US")}</td>
-                    <td>{link.visitors.toLocaleString("en-US")}</td>
-                    <td>{clicks ? `${Math.round((link.clicks / clicks) * 100)}%` : "0%"}</td>
-                    <td className="nowrap">
+                    <td role="cell" data-label="Clicks">{link.clicks.toLocaleString("en-US")}</td>
+                    <td role="cell" data-label="Visitors">{link.visitors.toLocaleString("en-US")}</td>
+                    <td role="cell" data-label="Share">{clicks ? `${Math.round((link.clicks / clicks) * 100)}%` : "0%"}</td>
+                    <td role="cell" className="nowrap" data-label="Last click">
                       {link.lastClick?.toLocaleString("en-US", { timeZone, month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) ??
                         "Never"}
                     </td>
-                    <td>
+                    <td role="cell" className="actions-cell">
                       <div className="studio-actions">
                         <CopyButton path={`/go/${link.slug}`} />
                         <form action={toggleLink}>
