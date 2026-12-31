@@ -962,30 +962,6 @@
   cursor: pointer;
 }
 
-.studio-videos {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
-  gap: 2rem 2.5rem;
-}
-
-.studio-videos video {
-  display: block;
-  width: 100%;
-  aspect-ratio: 9 / 16;
-  border: 1px solid var(--phosphor-dim);
-  background: var(--tube);
-}
-
-.studio-videos figcaption {
-  display: grid;
-  gap: 0.2rem;
-  margin-top: 0.6rem;
-}
-
-.studio-videos strong {
-  color: var(--phosphor-hot);
-}
-
 .studio-columns {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));

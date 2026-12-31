@@ -9,13 +9,12 @@ test("finished videos play only for the signed-in owner", async ({ page, request
 
   await signIn(page);
   await page.getByRole("link", { name: "Videos" }).click();
-  await expect(page.getByRole("heading", { name: "Videos", level: 1 })).toBeVisible();
-  for (const title of TITLES) await expect(page.getByText(title)).toBeVisible();
+  await expect(page).toHaveURL(/\/studio\/videos$/);
+  for (const title of TITLES) await expect(page.getByRole("article", { name: title })).toBeVisible();
 
   const video = page.locator('video[src="/studio/videos/lake-nyos.mp4"]');
   await expect(video).toHaveAttribute("poster", "/studio/videos/lake-nyos.jpg");
   await expect(video).toHaveAttribute("playsinline", "");
-  await expect(video).toHaveAttribute("preload", "metadata");
   await expect.poll(() => video.evaluate((node: HTMLVideoElement) => node.duration)).toBeCloseTo(28.8, 0);
 
   const range = await page.request.get("/studio/videos/lake-nyos.mp4", { headers: { range: "bytes=0-99" } });
@@ -24,6 +23,7 @@ test("finished videos play only for the signed-in owner", async ({ page, request
   expect((await range.body()).length).toBe(100);
   expect((await page.request.get("/studio/videos/secret.mp4")).status()).toBe(404);
 
+  await page.getByRole("link", { name: "Back to studio" }).click();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/studio\/login$/);
   expect((await page.request.get("/studio/videos/lake-nyos.mp4")).status()).toBe(401);

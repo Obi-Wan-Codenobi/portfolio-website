@@ -113,7 +113,7 @@ export default function Tracker() {
   const pathname = usePathname();
 
   useEffect(() => {
-    if (pathname.startsWith("/studio") || !window.isSecureContext || optedOut()) return;
+    if (pathname.startsWith("/studio") || pathname.startsWith("/v/") || !window.isSecureContext || optedOut()) return;
     try {
       return watch(pathname);
     } catch {}

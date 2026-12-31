@@ -8,6 +8,7 @@ async function connect(url: string): Promise<Sql> {
   const sql = postgres(url, { max: 5, connect_timeout: 5, idle_timeout: 60, onnotice: () => {} });
   try {
     await sql.begin(async (tx) => {
+      await tx`set local lock_timeout = '5s'`;
       await tx`select pg_advisory_xact_lock(${MIGRATION_LOCK})`;
       await tx`create table if not exists schema_migrations (version int primary key)`;
       const [{ version }] = await tx`select coalesce(max(version), 0)::int as version from schema_migrations`;

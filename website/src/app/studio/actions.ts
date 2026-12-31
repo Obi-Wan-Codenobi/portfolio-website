@@ -9,7 +9,7 @@ import { createLink, createProject, deleteLink, deleteProject, setLinkActive } f
 import { requireOwner } from "@/server/owner";
 import { createRateLimit } from "@/server/rate-limit";
 import { createSession, passwordMatches, SESSION_COOKIE, SESSION_SECONDS } from "@/server/session";
-import { clientIp } from "@/server/visit";
+import { rateKey } from "@/server/visit";
 
 export type FormState = { error?: string; done?: number };
 
@@ -29,7 +29,7 @@ const recordId = (form: FormData, name: string) => {
 export async function signIn(_: FormState, form: FormData): Promise<FormState> {
   const config = studioConfig();
   if (!config) return { error: "The studio is not set up on this server." };
-  if (!mayTryPassword(clientIp(await headers()))) return { error: "Too many tries. Wait 15 minutes." };
+  if (!mayTryPassword(rateKey(await headers()))) return { error: "Too many tries. Wait 15 minutes." };
   const attempt = form.get("password");
   if (typeof attempt !== "string" || !passwordMatches(attempt, config)) return { error: "Wrong password." };
   (await cookies()).set(SESSION_COOKIE, createSession(config), {

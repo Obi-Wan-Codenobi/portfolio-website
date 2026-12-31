@@ -26,6 +26,7 @@ export function stepChannel(from: Channel | null, step: 1 | -1): Channel {
   return CHANNELS[(index + CHANNELS.length) % CHANNELS.length];
 }
 
-export const OFF_AIR_SEGMENTS = ["recruiter"];
+export const OFF_AIR_ROUTES = [["recruiter"], ["v"], ["studio", "videos"]];
 
-export const isOffAir = (segment: string | null) => segment !== null && OFF_AIR_SEGMENTS.includes(segment);
+export const isOffAir = (segments: string[]) =>
+  OFF_AIR_ROUTES.some((route) => route.every((segment, index) => segments[index] === segment));
