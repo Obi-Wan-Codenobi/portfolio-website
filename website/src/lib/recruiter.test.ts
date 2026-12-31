@@ -27,10 +27,10 @@ describe("recruiter host", () => {
   });
 
   it("takes the recruiter page off the television and leaves every other page on it", () => {
-    expect(isOffAir("recruiter")).toBe(true);
-    expect(isOffAir(null)).toBe(false);
-    expect(isOffAir("about")).toBe(false);
-    expect(isOffAir("studio")).toBe(false);
+    expect(isOffAir(["recruiter"])).toBe(true);
+    expect(isOffAir([])).toBe(false);
+    expect(isOffAir(["about"])).toBe(false);
+    expect(isOffAir(["studio"])).toBe(false);
   });
 });
 
