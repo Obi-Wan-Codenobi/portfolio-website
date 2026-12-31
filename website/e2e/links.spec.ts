@@ -4,7 +4,7 @@ import { signIn } from "./sign-in";
 const BROWSER = { "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/140.0 Safari/537.36" };
 
 test("the studio is closed without the password", async ({ page }) => {
-  for (const path of ["/studio", "/studio/links", "/studio/links/1", "/studio/infrastructure"]) {
+  for (const path of ["/studio", "/studio/links", "/studio/links/1", "/studio/infrastructure", "/studio/videos"]) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/studio\/login$/);
   }

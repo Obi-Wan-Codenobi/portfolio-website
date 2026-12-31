@@ -4,6 +4,7 @@ import { signOut } from "@/app/studio/actions";
 const SECTIONS = [
   { name: "Visitors", path: "/studio" },
   { name: "Links", path: "/studio/links" },
+  { name: "Videos", path: "/studio/videos" },
   { name: "Infrastructure", path: "/studio/infrastructure" },
 ] as const;
 
