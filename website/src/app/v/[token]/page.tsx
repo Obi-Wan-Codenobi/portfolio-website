@@ -26,7 +26,7 @@ export default async function SharedVideo({ params }: { params: Promise<{ token:
 
   const owner = await isOwner();
   const liker = owner ? OWNER_LIKER : guestLiker((await cookies()).get(GUEST_COOKIE)?.value, config.secret);
-  const counts = await videoCounts([video.slug], liker);
+  const counts = await videoCounts([video.slug], liker, owner ? null : share.id);
   const reel = {
     slug: video.slug,
     title: video.title,

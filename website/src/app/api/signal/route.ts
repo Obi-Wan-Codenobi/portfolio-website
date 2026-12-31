@@ -4,7 +4,7 @@ import { studioConfig } from "@/server/config";
 import { isOwner } from "@/server/owner";
 import { createRateLimit } from "@/server/rate-limit";
 import { recordView } from "@/server/views";
-import { clientIp, externalReferrer, readVisit, visitorId } from "@/server/visit";
+import { externalReferrer, rateKey, readVisit, visitorId } from "@/server/visit";
 
 const MAX_BODY = 4096;
 const mayReport = createRateLimit(120, 60_000);
@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
   const config = studioConfig();
   if (!config || request.headers.get("sec-gpc") === "1") return done();
   if (!isSameSite(request)) return done(403);
-  if (!mayReport(clientIp(request.headers))) return done(429);
+  if (!mayReport(rateKey(request.headers))) return done(429);
   if (Number(request.headers.get("content-length") ?? Infinity) > MAX_BODY) return done(413);
 
   let report;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ago, EXPIRY_CHOICES, expiresIn, expiryFor, parseComment, parseFeedbackQuery, timestamp } from "./feedback";
+import { ago, EXPIRY_CHOICES, expiresIn, expiryFor, guestName, parseComment, parseFeedbackQuery, timestamp } from "./feedback";
 
 describe("share link expiry", () => {
   const now = Date.UTC(2026, 0, 1);
@@ -56,6 +56,20 @@ describe("comments", () => {
     expect(parseComment({ body: "a\nb\u0000c\u001b" }, 28)).toMatchObject({ body: "a\nbc" });
   });
 
+  it("strips invisible and direction-changing characters", () => {
+    const sneaky = "a\u202eb\u2066c\u2069d\u200be\u200df\u2060g\ufeffh\u2028i\u2029j\u0085k\u009fl\tm\r\nn";
+    expect(parseComment({ body: sneaky }, 28)).toMatchObject({ body: "abcdefghijklm\nn" });
+    expect(parseComment({ body: "\u200b\u202e\ufeff" }, 28)).toEqual({ error: "Write something first." });
+    expect(parseComment({ body: "hi", name: "Ad\u202ea" }, 28)).toMatchObject({ author: "Ada" });
+  });
+
+  it("will not let a guest pass as the owner, Claude or the system", () => {
+    for (const name of ["Kodenobi", "kodenobi", " KODENOBI ", "Kode\u200bnobi", "Claude", "SYSTEM", "Owner", "creator", "Cre-ator!"]) {
+      expect(guestName(name)).toBe("Guest");
+    }
+    for (const name of ["Claudette", "Kodenobi fan", "Ada"]) expect(guestName(name)).toBe(name);
+  });
+
   it("drops a playback time that is not inside the video", () => {
     for (const atSeconds of [-1, 40, Number.NaN, Infinity, "12", null]) {
       expect(parseComment({ body: "hi", atSeconds }, 28.8)).toMatchObject({ atSeconds: null });
@@ -89,13 +103,14 @@ describe("feedback query", () => {
       video: "lake-nyos",
       since: new Date("2026-12-30T10:00:00Z"),
     });
-    expect(parse("since=2026-12-30")).toEqual({ since: new Date("2026-12-30") });
     expect(parse("since=2026-12-30T10:00:00+02:00")).toEqual({ since: new Date("2026-12-30T08:00:00Z") });
   });
 
-  it("refuses a since that is not an ISO 8601 time", () => {
-    for (const since of ["yesterday", "1767088800", "2026-13-45", "Dec 30 2026"]) {
-      expect(parse(`since=${encodeURIComponent(since)}`)).toEqual({ error: "since must be an ISO 8601 time" });
+  it("refuses a since that is not an ISO 8601 time with a zone", () => {
+    for (const since of ["yesterday", "1767088800", "2026-13-45T00:00Z", "Dec 30 2026", "2026-12-30", "2026-12-30T10:00:00"]) {
+      expect(parse(`since=${encodeURIComponent(since)}`)).toEqual({
+        error: "since must be an ISO 8601 time with Z or an offset",
+      });
     }
   });
 });

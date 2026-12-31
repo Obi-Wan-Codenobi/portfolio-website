@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { readConfig } from "./config";
 import { createRateLimit } from "./rate-limit";
 import { createSession, passwordMatches, SESSION_SECONDS, sessionIsValid } from "./session";
-import { externalReferrer, readVisit, visitorId } from "./visit";
+import { clientIp, externalReferrer, rateKey, readVisit, visitorId } from "./visit";
 
 const keys = { password: "correct horse", secret: "s".repeat(32) };
 
@@ -97,4 +97,23 @@ it("only counts other sites as referrers", () => {
   expect(externalReferrer("http://localhost:3000/", "localhost:3000")).toBeNull();
   expect(externalReferrer("https://www.linkedin.com/in/x", "kadesingleton.com")).toBe("linkedin.com");
   expect(externalReferrer("", "kadesingleton.com")).toBeNull();
+});
+
+describe("rate limit keys", () => {
+  const key = (headers: Record<string, string>) => rateKey(new Headers(headers));
+
+  it("trust only Cloudflare's client address, never a forwarded header", () => {
+    expect(clientIp(new Headers({ "x-forwarded-for": "203.0.113.7" }))).toBe("unknown");
+    expect(key({ "x-forwarded-for": "203.0.113.7", "cf-connecting-ip": "198.51.100.2" })).toBe("198.51.100.2");
+    expect(key({})).toBe("unknown");
+  });
+
+  it("group an IPv6 network by its /64", () => {
+    expect(key({ "cf-connecting-ip": "2001:db8:1:2:aaaa::1" })).toBe("2001:db8:1:2::/64");
+    expect(key({ "cf-connecting-ip": "2001:DB8:1:2:ffff:ffff:ffff:ffff" })).toBe("2001:db8:1:2::/64");
+    expect(key({ "cf-connecting-ip": "2001:db8::5" })).toBe("2001:db8:0:0::/64");
+    expect(key({ "cf-connecting-ip": "2001:0db8:0001:0002:0:0:0:1" })).toBe("2001:db8:1:2::/64");
+    expect(key({ "cf-connecting-ip": "::ffff:203.0.113.4" })).toBe("203.0.113.4");
+    expect(key({ "cf-connecting-ip": "203.0.113.4" })).toBe("203.0.113.4");
+  });
 });

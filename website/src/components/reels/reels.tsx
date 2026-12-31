@@ -21,7 +21,7 @@ export type Reel = {
 };
 
 export type ReelsActions = {
-  like: (slug: string) => Promise<{ liked: boolean; likes: number } | { error: string }>;
+  like: (slug: string, liked: boolean) => Promise<{ liked: boolean; likes: number } | { error: string }>;
   comments: (slug: string) => Promise<Comment[]>;
   comment: (slug: string, draft: CommentDraft) => Promise<{ comment: Comment } | { error: string }>;
   remove?: (id: string) => Promise<void>;
@@ -117,7 +117,7 @@ export default function Reels({ reels, actions, backHref, askName = false }: Pro
     const guess = { ...before, liked: !before.liked, likes: before.likes + (before.liked ? -1 : 1) };
     setState((all) => all.map((item, i) => (i === index ? guess : item)));
     try {
-      const result = await actions.like(reels[index].slug);
+      const result = await actions.like(reels[index].slug, guess.liked);
       if ("error" in result) throw new Error(result.error);
       setState((all) => all.map((item, i) => (i === index ? { ...item, ...result } : item)));
     } catch (error) {

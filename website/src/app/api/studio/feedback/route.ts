@@ -5,7 +5,7 @@ import { feedbackReport } from "@/server/feedback";
 import { createRateLimit } from "@/server/rate-limit";
 import { bearerMatches } from "@/server/tokens";
 import { VIDEOS } from "@/server/videos";
-import { clientIp } from "@/server/visit";
+import { rateKey } from "@/server/visit";
 
 const HEADERS = { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex" };
 const mayFail = createRateLimit(20, 15 * 60 * 1000);
@@ -18,7 +18,7 @@ const reply = (status: number, body?: unknown, headers: Record<string, string> =
 export async function GET(request: NextRequest) {
   const token = studioConfig()?.apiToken;
   if (!token) return reply(404);
-  const ip = clientIp(request.headers);
+  const ip = rateKey(request.headers);
   if (!bearerMatches(request.headers.get("authorization"), token)) {
     return mayFail(ip) ? reply(401, undefined, { "WWW-Authenticate": "Bearer" }) : reply(429);
   }

@@ -14,9 +14,8 @@ import {
   deleteComment,
   listComments,
   listShares,
-  OWNER_LIKER,
   revokeShare,
-  toggleLike,
+  setLike,
 } from "@/server/feedback";
 import { isOwner } from "@/server/owner";
 import { findVideo, type Video } from "@/server/videos";
@@ -32,9 +31,11 @@ const recordId = (value: unknown) => {
   return value;
 };
 
-export async function likeVideo(slug: string): Promise<{ liked: boolean; likes: number }> {
+export async function likeVideo(slug: string, liked: boolean): Promise<{ liked: boolean; likes: number } | { error: string }> {
   const video = await ownedVideo(slug);
-  return toggleLike(video.slug, OWNER_LIKER, "studio");
+  if (typeof liked !== "boolean") throw new Error("Bad like");
+  const result = await setLike(video.slug, { kind: "owner", via: "studio", shareId: null }, liked);
+  return result === "capped" ? { error: "That didn't go through." } : result;
 }
 
 export async function videoComments(slug: string): Promise<Comment[]> {
@@ -55,7 +56,7 @@ export async function commentOnVideo(slug: string, draft: CommentDraft): Promise
     shareId: null,
     network: null,
   });
-  return { comment };
+  return comment === "capped" ? { error: "That didn't go through." } : { comment };
 }
 
 export async function removeComment(id: string): Promise<void> {

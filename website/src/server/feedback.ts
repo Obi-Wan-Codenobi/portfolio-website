@@ -13,6 +13,7 @@ export type FeedbackReport = {
     slug: string;
     title: string;
     likes: { owner: boolean; guests: number };
+    truncated: boolean;
     comments: {
       id: string;
       author: string;
@@ -26,16 +27,24 @@ export type FeedbackReport = {
 };
 
 export const OWNER_LIKER = "owner";
+export const API_COMMENTS_PER_VIDEO = 50;
+export const CAPS = { commentsPerShareHour: 100, guestLikesPerShareHour: 300, guestLikesPerNetworkVideo: 3 };
 const MAX_LISTED_COMMENTS = 200;
 
-export async function videoCounts(slugs: string[], liker: string | null): Promise<Record<string, VideoCounts>> {
+export async function videoCounts(
+  slugs: string[],
+  liker: string | null,
+  shareId: string | null = null,
+): Promise<Record<string, VideoCounts>> {
   const sql = await db();
   const [likes, comments] = await Promise.all([
     sql<{ video: string; likes: number; liked: boolean }[]>`
       select video, count(*)::int as likes, coalesce(bool_or(liker = ${liker}), false) as liked
-      from video_likes where video in ${sql(slugs)} group by video`,
+      from video_likes where video = any(${slugs}::text[]) group by video`,
     sql<{ video: string; comments: number }[]>`
-      select video, count(*)::int as comments from video_comments where video in ${sql(slugs)} group by video`,
+      select video, count(*)::int as comments from video_comments
+      where video = any(${slugs}::text[]) ${shareId ? sql`and share_id = ${shareId}` : sql``}
+      group by video`,
   ]);
   return Object.fromEntries(
     slugs.map((slug) => {
@@ -52,17 +61,40 @@ export async function videoCounts(slugs: string[], liker: string | null): Promis
   );
 }
 
-export async function toggleLike(video: string, liker: string, via: Via): Promise<{ liked: boolean; likes: number }> {
+export type Liker =
+  | { kind: "owner"; via: Via; shareId: string | null }
+  | { kind: "guest"; id: string; shareId: string; network: string };
+
+export async function setLike(
+  video: string,
+  liker: Liker,
+  liked: boolean,
+): Promise<{ liked: boolean; likes: number } | "capped"> {
   const sql = await db();
-  return sql.begin(async (tx) => {
-    const removed = await tx`delete from video_likes where video = ${video} and liker = ${liker} returning 1`;
-    if (removed.length === 0) {
-      await tx`insert into video_likes (video, liker, via) values (${video}, ${liker}, ${via}) on conflict do nothing`;
-    }
-    const [{ likes }] = await tx<{ likes: number }[]>`
-      select count(*)::int as likes from video_likes where video = ${video}`;
-    return { liked: removed.length === 0, likes };
-  });
+  const id = liker.kind === "owner" ? OWNER_LIKER : liker.id;
+  if (!liked) {
+    await sql`delete from video_likes where video = ${video} and liker = ${id}`;
+  } else if (liker.kind === "owner") {
+    await sql`
+      insert into video_likes (video, liker, via, share_id) values (${video}, ${id}, ${liker.via}, ${liker.shareId})
+      on conflict do nothing`;
+  } else {
+    await sql`
+      insert into video_likes (video, liker, via, share_id, network)
+      select ${video}, ${id}, 'share', ${liker.shareId}, ${liker.network}
+      where (
+        select count(*) from video_likes
+        where share_id = ${liker.shareId} and created_at > now() - interval '1 hour'
+      ) < ${CAPS.guestLikesPerShareHour}
+      and (
+        select count(*) from video_likes where video = ${video} and network = ${liker.network}
+      ) < ${CAPS.guestLikesPerNetworkVideo}
+      on conflict do nothing`;
+  }
+  const [state] = await sql<{ liked: boolean; likes: number }[]>`
+    select coalesce(bool_or(liker = ${id}), false) as liked, count(*)::int as likes
+    from video_likes where video = ${video}`;
+  return state.liked === liked ? state : "capped";
 }
 
 type CommentRow = {
@@ -76,11 +108,11 @@ type CommentRow = {
 
 const toComment = (row: CommentRow): Comment => ({ ...row, createdAt: row.createdAt.toISOString() });
 
-export async function listComments(video: string): Promise<Comment[]> {
+export async function listComments(video: string, shareId: string | null = null): Promise<Comment[]> {
   const sql = await db();
   const rows = await sql<CommentRow[]>`
     select id, author, by_owner as "byOwner", body, at_seconds as "atSeconds", created_at as "createdAt"
-    from video_comments where video = ${video}
+    from video_comments where video = ${video} ${shareId ? sql`and share_id = ${shareId}` : sql``}
     order by created_at desc, id desc limit ${MAX_LISTED_COMMENTS}`;
   return rows.map(toComment);
 }
@@ -96,14 +128,18 @@ export type NewComment = {
   network: string | null;
 };
 
-export async function addComment(comment: NewComment): Promise<Comment> {
+export async function addComment(comment: NewComment, capped = false): Promise<Comment | "capped"> {
   const sql = await db();
   const [row] = await sql<CommentRow[]>`
     insert into video_comments (video, author, by_owner, body, at_seconds, via, share_id, network)
-    values (${comment.video}, ${comment.author}, ${comment.byOwner}, ${comment.body}, ${comment.atSeconds},
-      ${comment.via}, ${comment.shareId}, ${comment.network})
+    select ${comment.video}, ${comment.author}, ${comment.byOwner}, ${comment.body}, ${comment.atSeconds},
+      ${comment.via}, ${comment.shareId}, ${comment.network}
+    where not ${capped} or (
+      select count(*) from video_comments
+      where share_id = ${comment.shareId} and created_at > now() - interval '1 hour'
+    ) < ${CAPS.commentsPerShareHour}
     returning id, author, by_owner as "byOwner", body, at_seconds as "atSeconds", created_at as "createdAt"`;
-  return toComment(row);
+  return row ? toComment(row) : "capped";
 }
 
 export async function deleteComment(id: string): Promise<void> {
@@ -147,25 +183,30 @@ export async function feedbackReport(
 ): Promise<FeedbackReport> {
   const sql = await db();
   const slugs = videos.map(({ slug }) => slug);
-  if (slugs.length === 0) return { videos: [] };
   const [likes, comments] = await Promise.all([
     sql<{ video: string; owner: boolean; guests: number }[]>`
       select video, bool_or(liker = ${OWNER_LIKER}) as owner, count(*) filter (where liker <> ${OWNER_LIKER})::int as guests
-      from video_likes where video in ${sql(slugs)} group by video`,
+      from video_likes where video = any(${slugs}::text[]) group by video`,
     sql<(Omit<FeedbackReport["videos"][number]["comments"][number], "created_at"> & { video: string; created_at: Date })[]>`
-      select id, video, author, by_owner, body, at_seconds, created_at, via from video_comments
-      where video in ${sql(slugs)} ${since ? sql`and created_at > ${since}` : sql``}
+      select id, video, author, by_owner, body, at_seconds, created_at, via from (
+        select *, row_number() over (partition by video order by created_at desc, id desc) as newest
+        from video_comments
+        where video = any(${slugs}::text[]) ${since ? sql`and created_at > ${since}` : sql``}
+      ) ranked
+      where newest <= ${API_COMMENTS_PER_VIDEO + 1}
       order by created_at desc, id desc`,
   ]);
   return {
     videos: videos.map(({ slug, title }) => {
       const like = likes.find((row) => row.video === slug);
+      const own = comments.filter((row) => row.video === slug);
       return {
         slug,
         title,
         likes: { owner: like?.owner ?? false, guests: like?.guests ?? 0 },
-        comments: comments
-          .filter((row) => row.video === slug)
+        truncated: own.length > API_COMMENTS_PER_VIDEO,
+        comments: own
+          .slice(0, API_COMMENTS_PER_VIDEO)
           .map(({ id, author, by_owner, body, at_seconds, created_at, via }) => ({
             id,
             author,

@@ -11,8 +11,27 @@ export type Visit = {
   browser: string;
 };
 
-export const clientIp = (headers: Headers) =>
-  headers.get("cf-connecting-ip") ?? headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "unknown";
+export const clientIp = (headers: Headers) => headers.get("cf-connecting-ip")?.trim() || "unknown";
+
+function ipv6Prefix(address: string): string | null {
+  const [head, tail, ...rest] = address.toLowerCase().split("::");
+  if (rest.length > 0) return null;
+  const left = head ? head.split(":") : [];
+  const right = tail ? tail.split(":") : [];
+  if (right.at(-1)?.includes(".") || left.at(-1)?.includes(".")) return null;
+  const missing = 8 - left.length - right.length;
+  if (tail === undefined ? missing !== 0 : missing < 1) return null;
+  const groups = [...left, ...Array(Math.max(0, missing)).fill("0"), ...right];
+  if (!groups.every((group) => /^[0-9a-f]{1,4}$/.test(group))) return null;
+  return `${groups.slice(0, 4).map((group) => group.replace(/^0+(?=.)/, "")).join(":")}::/64`;
+}
+
+export function rateKey(headers: Headers): string {
+  const ip = clientIp(headers);
+  const mapped = ip.match(/^::ffff:(\d{1,3}(\.\d{1,3}){3})$/i);
+  if (mapped) return mapped[1];
+  return ip.includes(":") ? (ipv6Prefix(ip) ?? ip) : ip;
+}
 
 export function referrerHost(value: string | null | undefined): string | null {
   if (!value || !URL.canParse(value)) return null;

@@ -33,17 +33,25 @@ export type CommentDraft = { body: unknown; name?: unknown; atSeconds?: unknown 
 
 export type ParsedComment = { body: string; author: string; atSeconds: number | null } | { error: string };
 
-const clean = (value: string) => value.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "").trim();
+const INVISIBLE = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u200b-\u200d\u2028\u2029\u202a-\u202e\u2060\u2066-\u2069\ufeff]/g;
+const RESERVED_NAMES = new Set([OWNER_NAME, "Claude", "system", "owner", "creator"].map((name) => name.toLowerCase()));
+
+export const clean = (value: string) => value.replace(/\r\n?/g, "\n").replace(INVISIBLE, "").trim();
+
+export function guestName(value: unknown): string {
+  const name = typeof value === "string" ? clean(value).replace(/\s+/g, " ").slice(0, MAX_NAME).trim() : "";
+  if (!name || RESERVED_NAMES.has(name.toLowerCase().replace(/[^\p{L}\p{N}]/gu, ""))) return GUEST_NAME;
+  return name;
+}
 
 export function parseComment(draft: CommentDraft, videoSeconds: number): ParsedComment {
   const body = typeof draft.body === "string" ? clean(draft.body) : "";
   if (!body) return { error: "Write something first." };
   if (body.length > MAX_COMMENT) return { error: `Keep it under ${MAX_COMMENT} characters.` };
-  const name = typeof draft.name === "string" ? clean(draft.name).replace(/\s+/g, " ").slice(0, MAX_NAME) : "";
   const at = draft.atSeconds;
   const atSeconds =
     typeof at === "number" && Number.isFinite(at) && at >= 0 && at <= videoSeconds + 1 ? Math.round(at * 10) / 10 : null;
-  return { body, author: name || GUEST_NAME, atSeconds };
+  return { body, author: guestName(draft.name), atSeconds };
 }
 
 export function timestamp(seconds: number): string {
@@ -69,7 +77,7 @@ export function expiresIn(iso: string | null, now = Date.now()): string {
 
 export type FeedbackQuery = { video?: string; since?: Date };
 
-const ISO_8601 = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/;
+const ISO_8601 = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})$/;
 
 export function parseFeedbackQuery(params: URLSearchParams): FeedbackQuery | { error: string } {
   const query: FeedbackQuery = {};
@@ -77,7 +85,7 @@ export function parseFeedbackQuery(params: URLSearchParams): FeedbackQuery | { e
   if (video !== null) query.video = video;
   const since = params.get("since")?.replace(" ", "+") ?? null;
   if (since !== null) {
-    if (!ISO_8601.test(since) || Number.isNaN(Date.parse(since))) return { error: "since must be an ISO 8601 time" };
+    if (!ISO_8601.test(since) || Number.isNaN(Date.parse(since))) return { error: "since must be an ISO 8601 time with Z or an offset" };
     query.since = new Date(since);
   }
   return query;

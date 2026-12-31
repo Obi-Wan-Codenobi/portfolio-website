@@ -69,8 +69,8 @@ describe("feedback API", () => {
   });
 
   it("rejects a bad since", async () => {
-    const response = await get("?since=yesterday", authorized);
+    const response = await get("?since=2026-12-30", authorized);
     expect(response.status).toBe(400);
-    expect(await response.json()).toEqual({ error: "since must be an ISO 8601 time" });
+    expect(await response.json()).toEqual({ error: "since must be an ISO 8601 time with Z or an offset" });
   });
 });

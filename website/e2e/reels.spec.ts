@@ -1,7 +1,8 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import postgres from "postgres";
-import { DATABASE_URL, STUDIO_API_TOKEN } from "../playwright.config";
+import { DATABASE_URL, STUDIO_API_TOKEN, STUDIO_SECRET } from "../playwright.config";
 import { hashShareToken, newShareToken } from "../src/server/tokens";
+import { readVisit } from "../src/server/visit";
 import { signIn } from "./sign-in";
 
 const PHONE = { width: 390, height: 844 };
@@ -46,7 +47,9 @@ test("the owner likes, comments on, downloads and shares videos in a feed, and g
 }) => {
   page.on("dialog", (dialog) => dialog.accept());
   await signIn(page);
-  await page.goto("/studio/videos");
+  const feed = await page.goto("/studio/videos");
+  expect(feed?.headers()["content-security-policy"]).toBe("frame-ancestors 'none'");
+  expect(feed?.headers()["x-frame-options"]).toBe("DENY");
   await expect(page.locator(".set")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Back to studio" })).toHaveAttribute("href", "/studio");
   await expect(page.getByRole("article")).toHaveCount(3);
@@ -102,10 +105,24 @@ test("the owner likes, comments on, downloads and shares videos in a feed, and g
   const path = new URL(url).pathname;
   await expect(share.getByRole("list", { name: "Active links" })).toContainText("Expires in 1h");
 
+  const stamp = Date.now();
+  const studioNote = `Studio-only note ${stamp}`;
+  const otherLinkNote = `Other link note ${stamp}`;
+  const sql = postgres(DATABASE_URL, { max: 1, onnotice: () => {} });
+  const [other] = await sql<{ id: string }[]>`
+    insert into video_shares (video, token_hash, revoked_at)
+    values ('dancing-plague', ${hashShareToken(newShareToken())}, now()) returning id`;
+  await sql`
+    insert into video_comments (video, author, by_owner, body, via, share_id) values
+      ('dancing-plague', 'Kodenobi', true, ${studioNote}, 'studio', null),
+      ('dancing-plague', 'Someone', false, ${otherLinkNote}, 'share', ${other.id})`;
+
   const guestContext = await browser.newContext({ viewport: PHONE });
   const guest = await guestContext.newPage();
   const response = await guest.goto(path);
   expect(response?.headers()["x-robots-tag"]).toContain("noindex");
+  expect(response?.headers()["content-security-policy"]).toBe("frame-ancestors 'none'");
+  expect(response?.headers()["x-frame-options"]).toBe("DENY");
   await expect(guest.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
   const guestReel = guest.getByRole("article", { name: "The Dancing Plague (1518)" });
   await expect(guest.getByRole("article")).toHaveCount(1);
@@ -119,9 +136,23 @@ test("the owner likes, comments on, downloads and shares videos in a feed, and g
   expect((await guest.request.get(`${path}/lake-nyos.mp4`)).status()).toBe(404);
   expect((await guest.request.get("/studio/videos/dancing-plague.mp4")).status()).toBe(401);
 
+  const secondTab = await guestContext.newPage();
+  await secondTab.goto(path);
   const guestLike = await toggleLike(guestReel);
   expect(guestLike.wasLiked).toBe(false);
+  const tabLike = secondTab.getByRole("button", { name: "Like" });
+  await expect(tabLike).toHaveAttribute("aria-pressed", "false");
+  await Promise.all([action(secondTab), tabLike.click()]);
+  await expect(tabLike.locator(".rail-count")).toHaveText(String(guestLike.before + 1));
+  await guest.reload();
+  await expect(guestLike.like).toHaveAttribute("aria-pressed", "true");
+  await expect(guestLike.like.locator(".rail-count")).toHaveText(String(guestLike.before + 1));
+  await secondTab.close();
+
+  await expect(guestReel.getByRole("button", { name: "Comments" }).locator(".rail-count")).toHaveText("0");
   const guestSheet = await openComments(guest, guestReel);
+  await expect(guestSheet.getByText("No comments yet")).toBeVisible();
+  for (const hidden of [studioNote, otherLinkNote]) await expect(guestSheet.getByText(hidden)).toHaveCount(0);
   await guestSheet.getByLabel("Your name").fill("Test Guest");
   const question = `Guest question ${Date.now()}`;
   const theirs = await postComment(guestSheet, question);
@@ -161,8 +192,12 @@ test("the owner likes, comments on, downloads and shares videos in a feed, and g
 
   await share.getByRole("button", { name: "Close" }).click();
   sheet = await openComments(page, reel);
+  for (const seen of [studioNote, otherLinkNote]) await expect(sheet.getByText(seen)).toBeVisible();
   await sheet.getByRole("listitem").filter({ hasText: question }).getByRole("button", { name: "Delete" }).click();
   await expect(sheet.getByText(question)).toHaveCount(0);
+  await sql`delete from video_comments where body in (${studioNote}, ${otherLinkNote})`;
+  await sql`delete from video_shares where id = ${other.id}`;
+  await sql.end();
 });
 
 test("an expired or unknown share link shows that it has expired", async ({ page }) => {
@@ -199,8 +234,90 @@ test("the feedback API answers only with the token", async ({ request }) => {
       slug: expect.any(String),
       title: expect.any(String),
       likes: { owner: expect.any(Boolean), guests: expect.any(Number) },
+      truncated: expect.any(Boolean),
       comments: expect.any(Array),
     });
   }
-  expect((await request.get(`${API}?since=yesterday`, { headers: bearer })).status()).toBe(400);
+  for (const since of ["yesterday", "2026-12-30", "2026-12-30T10:00:00"]) {
+    expect((await request.get(`${API}?since=${since}`, { headers: bearer })).status()).toBe(400);
+  }
+});
+
+test("the API sends the newest 50 comments per video and says when it left some out", async ({ request }) => {
+  const sql = postgres(DATABASE_URL, { max: 1, onnotice: () => {} });
+  const marker = `Bulk ${Date.now()}`;
+  expect((await request.get(`${API}?video=lake-nyos`, { headers: bearer })).status()).toBe(200);
+  try {
+    await sql`
+      insert into video_comments (video, author, by_owner, body, via, created_at)
+      select 'lake-nyos', 'Bulk', false, ${marker} || ' ' || n, 'studio', now() - make_interval(secs => 100 - n)
+      from generate_series(1, 51) n`;
+    const { videos } = await (await request.get(`${API}?video=lake-nyos`, { headers: bearer })).json();
+    expect(videos[0].truncated).toBe(true);
+    expect(videos[0].comments).toHaveLength(50);
+    expect(videos[0].comments[0].body).toBe(`${marker} 51`);
+    expect(videos[0].comments.map(({ body }: { body: string }) => body)).not.toContain(`${marker} 1`);
+  } finally {
+    await sql`delete from video_comments where body like ${marker + " %"}`;
+    await sql.end();
+  }
+  const { videos } = await (await request.get(`${API}?video=lake-nyos`, { headers: bearer })).json();
+  expect(videos[0].truncated).toBe(false);
+});
+
+test.describe("guest abuse caps", () => {
+  const ip = "198.51.100.77";
+  const userAgent = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Safari/604.1";
+  const network = readVisit(new Headers({ "cf-connecting-ip": ip, "user-agent": userAgent }), STUDIO_SECRET).network;
+
+  test("hold across servers, from the database", async ({ browser }) => {
+    const sql = postgres(DATABASE_URL, { max: 1, onnotice: () => {} });
+    const token = newShareToken();
+    const [share] = await sql<{ id: string }[]>`
+      insert into video_shares (video, token_hash) values ('dyatlov-pass', ${hashShareToken(token)}) returning id`;
+    const context = await browser.newContext({ viewport: PHONE, userAgent, extraHTTPHeaders: { "cf-connecting-ip": ip } });
+    const guest = await context.newPage();
+    const fill = (rows: number, withNetwork: boolean) => sql`
+      insert into video_likes (video, liker, via, share_id, network)
+      select 'dyatlov-pass', 'guest:' || md5(random()::text || n), 'share', ${share.id}, ${withNetwork ? network : null}
+      from generate_series(1, ${rows}) n`;
+    const refusedLike = async () => {
+      await guest.reload();
+      const like = guest.getByRole("button", { name: "Like" });
+      await Promise.all([action(guest), like.click()]);
+      await expect(guest.getByRole("status")).toHaveText("Slow down a little and try again soon.");
+      await expect(like).toHaveAttribute("aria-pressed", "false");
+    };
+    try {
+      await guest.goto(`/v/${token}`);
+      await sql`
+        insert into video_comments (video, author, by_owner, body, via, share_id)
+        select 'dyatlov-pass', 'Flood', false, 'flood ' || n, 'share', ${share.id} from generate_series(1, 100) n`;
+      const sheet = await openComments(guest, guest.getByRole("article"));
+      await sheet.getByLabel("Add a comment").fill("one too many");
+      await sheet.getByRole("button", { name: "Post" }).click();
+      await expect(sheet.getByRole("alert")).toHaveText("Slow down a little and try again soon.");
+      await sheet.getByRole("button", { name: "Close" }).click();
+
+      await fill(300, false);
+      await refusedLike();
+      await sql`delete from video_likes where share_id = ${share.id}`;
+
+      await fill(3, true);
+      await sql`update video_likes set share_id = null where share_id = ${share.id}`;
+      await refusedLike();
+      await sql`delete from video_likes where video = 'dyatlov-pass' and network = ${network}`;
+
+      await guest.reload();
+      const like = guest.getByRole("button", { name: "Like" });
+      await Promise.all([action(guest), like.click()]);
+      await expect(like).toHaveAttribute("aria-pressed", "true");
+    } finally {
+      await context.close();
+      await sql`delete from video_likes where share_id = ${share.id} or network = ${network}`;
+      await sql`delete from video_comments where share_id = ${share.id}`;
+      await sql`delete from video_shares where id = ${share.id}`;
+      await sql.end();
+    }
+  });
 });
