@@ -17,6 +17,15 @@ describe("config", () => {
     expect(readConfig({ ...env, STUDIO_SECRET: "short" })).toBeNull();
     complain.mockRestore();
   });
+
+  it("turns the API on only with a long enough token, and keeps the studio on without one", () => {
+    const complain = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(readConfig(env)?.apiToken).toBeNull();
+    expect(readConfig({ ...env, STUDIO_API_TOKEN: "a".repeat(31) })?.apiToken).toBeNull();
+    expect(readConfig({ ...env, STUDIO_API_TOKEN: "a".repeat(32) })?.apiToken).toBe("a".repeat(32));
+    expect(readConfig({ STUDIO_API_TOKEN: "a".repeat(32) })).toBeNull();
+    complain.mockRestore();
+  });
 });
 
 describe("sessions", () => {

@@ -1,10 +1,17 @@
-export type StudioConfig = { databaseUrl: string; password: string; secret: string; timeZone: string };
+export type StudioConfig = {
+  databaseUrl: string;
+  password: string;
+  secret: string;
+  timeZone: string;
+  apiToken: string | null;
+};
 
 const MIN_SECRET_LENGTH = 32;
 const MIN_PASSWORD_LENGTH = 12;
+const MIN_API_TOKEN_LENGTH = 32;
 
 export function readConfig(env: Record<string, string | undefined>): StudioConfig | null {
-  const { DATABASE_URL, STUDIO_PASSWORD, STUDIO_SECRET, STUDIO_TIME_ZONE } = env;
+  const { DATABASE_URL, STUDIO_PASSWORD, STUDIO_SECRET, STUDIO_TIME_ZONE, STUDIO_API_TOKEN } = env;
   if (!DATABASE_URL || !STUDIO_PASSWORD || !STUDIO_SECRET) return null;
   if (STUDIO_PASSWORD.length < MIN_PASSWORD_LENGTH || STUDIO_SECRET.length < MIN_SECRET_LENGTH) {
     console.error(
@@ -12,11 +19,14 @@ export function readConfig(env: Record<string, string | undefined>): StudioConfi
     );
     return null;
   }
+  const apiToken = STUDIO_API_TOKEN && STUDIO_API_TOKEN.length >= MIN_API_TOKEN_LENGTH ? STUDIO_API_TOKEN : null;
+  if (STUDIO_API_TOKEN && !apiToken) console.error(`Studio API is off: STUDIO_API_TOKEN needs ${MIN_API_TOKEN_LENGTH}+ characters`);
   return {
     databaseUrl: DATABASE_URL,
     password: STUDIO_PASSWORD,
     secret: STUDIO_SECRET,
     timeZone: STUDIO_TIME_ZONE || "America/Chicago",
+    apiToken,
   };
 }
 

@@ -74,4 +74,18 @@ describe("studio video files", () => {
       expect((await get(file)).status).toBe(404);
     }
   });
+
+  it("download as an attachment when asked", async () => {
+    token = createSession(keys);
+    const { GET } = await import("./route");
+    const response = await GET(new NextRequest("http://localhost/studio/videos/lake-nyos.mp4?download=1"), {
+      params: Promise.resolve({ file: "lake-nyos.mp4" }),
+    });
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-disposition")).toBe('attachment; filename="lake-nyos.mp4"');
+    await response.arrayBuffer();
+    const inline = await get("lake-nyos.mp4");
+    expect(inline.headers.get("content-disposition")).toBeNull();
+    await inline.arrayBuffer();
+  });
 });

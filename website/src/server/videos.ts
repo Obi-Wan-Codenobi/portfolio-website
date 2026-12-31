@@ -14,6 +14,10 @@ export const VIDEOS = [
   video("lake-nyos", "Lake Nyos (1986)", 28.8),
 ] as const;
 
+export type Video = (typeof VIDEOS)[number];
+
+export const findVideo = (slug: unknown): Video | null => VIDEOS.find((entry) => entry.slug === slug) ?? null;
+
 export const VIDEO_DIR = path.join(process.cwd(), "media", "videos");
 
 const TYPES = { ".mp4": "video/mp4", ".jpg": "image/jpeg" } as const;
@@ -26,16 +30,26 @@ export function findMediaFile(file: string): { path: string; type: string } | nu
   return { path: path.join(VIDEO_DIR, file), type: TYPES[path.extname(file) as keyof typeof TYPES] };
 }
 
-const HEADERS = { "Cache-Control": "private, max-age=3600", "X-Robots-Tag": "noindex", "Accept-Ranges": "bytes" };
+type ServeOptions = { cache?: string; download?: boolean };
 
-export async function serveMedia(file: string, rangeHeader: string | null): Promise<Response> {
+export async function serveMedia(
+  file: string,
+  rangeHeader: string | null,
+  { cache = "private, max-age=3600", download = false }: ServeOptions = {},
+): Promise<Response> {
   const media = findMediaFile(file);
   if (!media) return new Response(null, { status: 404, headers: { "Cache-Control": "private, no-store" } });
+  const headers = {
+    "Cache-Control": cache,
+    "X-Robots-Tag": "noindex",
+    "Accept-Ranges": "bytes",
+    ...(download && { "Content-Disposition": `attachment; filename="${file}"` }),
+  };
 
   const { size } = await stat(media.path);
   const range = parseByteRange(rangeHeader, size);
   if (range === "unsatisfiable") {
-    return new Response(null, { status: 416, headers: { ...HEADERS, "Content-Range": `bytes */${size}` } });
+    return new Response(null, { status: 416, headers: { ...headers, "Content-Range": `bytes */${size}` } });
   }
 
   const { start, end } = range ?? { start: 0, end: size - 1 };
@@ -43,7 +57,7 @@ export async function serveMedia(file: string, rangeHeader: string | null): Prom
   return new Response(body, {
     status: range ? 206 : 200,
     headers: {
-      ...HEADERS,
+      ...headers,
       "Content-Type": media.type,
       "Content-Length": String(end - start + 1),
       ...(range && { "Content-Range": `bytes ${start}-${end}/${size}` }),
