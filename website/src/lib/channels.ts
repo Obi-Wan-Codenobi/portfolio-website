@@ -25,3 +25,7 @@ export function stepChannel(from: Channel | null, step: 1 | -1): Channel {
   const index = CHANNELS.indexOf(from) + step;
   return CHANNELS[(index + CHANNELS.length) % CHANNELS.length];
 }
+
+export const OFF_AIR_SEGMENTS = ["recruiter"];
+
+export const isOffAir = (segment: string | null) => segment !== null && OFF_AIR_SEGMENTS.includes(segment);

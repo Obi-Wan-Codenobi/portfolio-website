@@ -36,7 +36,15 @@ The first `e2e` run needs a browser: `npx playwright install chromium`.
 - **Write a post:** add `website/content/posts/<slug>.md` with `title`, `date`
   and `summary` in the front matter. It shows up on the blog, the home page and
   in the shell.
-- **Jobs and projects:** edit `website/src/lib/resume.ts`.
+- **Jobs and projects:** edit `website/src/lib/resume.ts`. Each entry's
+  `recruiterPoints`, `recruiterName` and `recruiterDescription` hold the
+  plainer wording for the recruiter view, and `skills` lists what the entry
+  shows; the recruiter skills summary is built from those.
+- **Recruiter view:** `/recruiter`, also served at the root of
+  `recruit.kadesingleton.com` (the rewrite is in `website/next.config.ts`). It
+  is a plain one-page resume outside the television; its name, headline,
+  summary, contact details and education are in `website/src/lib/recruiter.ts`.
+  `/recruiter/resume.pdf` is drawn from the same data at build time.
 - **Add a channel:** add it to `website/src/lib/channels.ts`, create the page
   under `website/src/app/`, and give it a line in the guide in `page.tsx`.
 
