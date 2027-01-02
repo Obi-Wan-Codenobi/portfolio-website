@@ -7,9 +7,27 @@ function video(slug: string, title: string, seconds: number, campaign = "scary-h
 }
 
 export const VIDEOS = [
-  video("dancing-plague", "The Dancing Plague (1518)", 28.2),
-  video("dyatlov-pass", "Dyatlov Pass (1959)", 28.6),
-  video("lake-nyos", "Lake Nyos (1986)", 28.8),
+  video("dancing-plague", "The Dancing Plague (1518)", 67.6),
+  video("dyatlov-pass", "Dyatlov Pass (1959)", 79.6),
+  video("lake-nyos", "Lake Nyos (1986)", 66.8),
+  video("centralia", "Centralia (1962)", 73.6),
+  video("molasses-flood", "The Molasses Flood (1919)", 79.7),
+  video("tunguska", "Tunguska (1908)", 71.1),
+  video("halifax-explosion", "The Halifax Explosion (1917)", 86.0),
+  video("year-without-summer", "The Year Without a Summer (1816)", 76.0),
+  video("radium-girls", "The Radium Girls (1917)", 78.0),
+  video("roanoke", "Roanoke Colony (1587)", 74.7),
+  video("great-smog", "The Great Smog (1952)", 72.8),
+  video("johnstown-flood", "The Johnstown Flood (1889)", 80.1),
+  video("mary-celeste", "The Mary Celeste (1872)", 79.5),
+  video("lake-peigneur", "Lake Peigneur (1980)", 70.3),
+  video("tri-state-tornado", "The Tri-State Tornado (1925)", 78.1),
+  video("krakatoa", "Krakatoa (1883)", 76.5),
+  video("black-sunday", "Black Sunday (1935)", 75.6),
+  video("peshtigo-fire", "The Peshtigo Fire (1871)", 77.6),
+  video("galveston-hurricane", "The Galveston Hurricane (1900)", 89.3),
+  video("flannan-isles", "The Flannan Isles (1900)", 75.1),
+  video("st-francis-dam", "The St. Francis Dam (1928)", 82.5),
 ] as const;
 
 export type Video = (typeof VIDEOS)[number];

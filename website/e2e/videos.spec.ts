@@ -15,7 +15,7 @@ test("finished videos play only for the signed-in owner", async ({ page, request
   const video = page.locator('video[src="/studio/videos/lake-nyos.mp4"]');
   await expect(video).toHaveAttribute("poster", "/studio/videos/lake-nyos.jpg");
   await expect(video).toHaveAttribute("playsinline", "");
-  await expect.poll(() => video.evaluate((node: HTMLVideoElement) => node.duration)).toBeCloseTo(28.8, 0);
+  await expect.poll(() => video.evaluate((node: HTMLVideoElement) => node.duration)).toBeCloseTo(66.8, 0);
 
   const range = await page.request.get("/studio/videos/lake-nyos.mp4", { headers: { range: "bytes=0-99" } });
   expect(range.status()).toBe(206);
