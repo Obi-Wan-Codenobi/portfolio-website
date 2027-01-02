@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { VIDEOS } from "@/server/videos";
 
 const TOKEN = "api-token-for-tests-that-is-long-enough";
 const report = vi.fn();
@@ -51,11 +52,8 @@ describe("feedback API", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("private, no-store");
     expect(await response.json()).toEqual(body);
-    expect(report.mock.calls[0][0].map(({ slug }: { slug: string }) => slug)).toEqual([
-      "dancing-plague",
-      "dyatlov-pass",
-      "lake-nyos",
-    ]);
+    expect(report.mock.calls[0][0].map(({ slug }: { slug: string }) => slug)).toEqual(VIDEOS.map(({ slug }) => slug));
+    expect(VIDEOS.length).toBeGreaterThan(3);
   });
 
   it("narrows to one video and a start time", async () => {

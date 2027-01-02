@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { DATABASE_URL, STUDIO_API_TOKEN, STUDIO_SECRET } from "../playwright.config";
 import { hashShareToken, newShareToken } from "../src/server/tokens";
+import { VIDEOS } from "../src/server/videos";
 import { readVisit } from "../src/server/visit";
 import { signIn } from "./sign-in";
 
@@ -52,7 +53,7 @@ test("the owner likes, comments on, downloads and shares videos in a feed, and g
   expect(feed?.headers()["x-frame-options"]).toBe("DENY");
   await expect(page.locator(".set")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Back to studio" })).toHaveAttribute("href", "/studio");
-  await expect(page.getByRole("article")).toHaveCount(3);
+  await expect(page.getByRole("article")).toHaveCount(VIDEOS.length);
 
   const reel = page.getByRole("article", { name: "The Dancing Plague (1518)" });
   const video = reel.locator("video");
@@ -228,7 +229,7 @@ test("the feedback API answers only with the token", async ({ request }) => {
   expect(response.status()).toBe(200);
   expect(response.headers()["cache-control"]).toBe("private, no-store");
   const { videos } = await response.json();
-  expect(videos.map(({ slug }: { slug: string }) => slug)).toEqual(["dancing-plague", "dyatlov-pass", "lake-nyos"]);
+  expect(videos.map(({ slug }: { slug: string }) => slug)).toEqual(VIDEOS.map(({ slug }) => slug));
   for (const video of videos) {
     expect(video).toEqual({
       slug: expect.any(String),
