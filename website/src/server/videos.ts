@@ -28,6 +28,7 @@ export const VIDEOS = [
   video("galveston-hurricane", "The Galveston Hurricane (1900)", 89.3),
   video("flannan-isles", "The Flannan Isles (1900)", 75.1),
   video("st-francis-dam", "The St. Francis Dam (1928)", 82.5),
+  video("carrington-event", "The Carrington Event (1859)", 79.0),
 ] as const;
 
 export type Video = (typeof VIDEOS)[number];
