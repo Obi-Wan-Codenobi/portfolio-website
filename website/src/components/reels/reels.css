@@ -5,6 +5,8 @@ html:has(.reels) body {
 
 .reels {
   --reel-width: min(100vw, calc(100dvh * 9 / 16));
+  --reel-height: calc(var(--reel-width) * 16 / 9);
+  --sheet-width: max(var(--reel-width), min(100vw, 24rem));
   --accent: #ff4d6d;
   --brand: linear-gradient(135deg, #ff9f43, #7b5cff);
   --ink: #fff;
@@ -54,6 +56,7 @@ html:has(.reels) body {
   align-items: center;
   gap: 0.15rem;
   justify-self: start;
+  min-height: 2.75rem;
   padding: 0.4rem 0.75rem 0.4rem 0.4rem;
   border-radius: 999px;
   background: rgb(0 0 0 / 0.35);
@@ -105,14 +108,13 @@ html:has(.reels) body {
   width: var(--reel-width);
   height: 100%;
   margin: 0 auto;
-  background: #000;
 }
 
 .reel-video {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   cursor: pointer;
 }
 
@@ -133,21 +135,24 @@ html:has(.reels) body {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
+  min-height: 2.75rem;
   padding: 0.4rem 0.8rem;
   border: 0;
   border-radius: 999px;
   background: rgb(0 0 0 / 0.5);
   font-size: 0.85rem;
   font-weight: 600;
+  white-space: nowrap;
   backdrop-filter: blur(8px);
 }
 
+/* The videos have captions burned in from 61% to 75% of the way down. */
 .reel-rail {
   position: absolute;
-  right: 0.5rem;
-  bottom: 6.5rem;
+  right: 0.25rem;
+  bottom: calc((100dvh - var(--reel-height)) / 2 + var(--reel-height) * 0.4);
   display: grid;
-  gap: 1.1rem;
+  gap: clamp(0.4rem, 1.8dvh, 1.1rem);
   justify-items: center;
 }
 
@@ -155,6 +160,7 @@ html:has(.reels) body {
   display: grid;
   justify-items: center;
   gap: 0.2rem;
+  min-width: 2.75rem;
   padding: 0;
   border: 0;
   background: none;
@@ -259,7 +265,7 @@ html:has(.reels) body {
   translate: -50% 0;
   display: flex;
   flex-direction: column;
-  width: var(--reel-width);
+  width: var(--sheet-width);
   max-height: 68dvh;
   min-height: 40dvh;
   border-radius: 1rem 1rem 0 0;
@@ -289,10 +295,13 @@ html:has(.reels) body {
 .sheet-close {
   position: absolute;
   top: 50%;
-  right: 0.6rem;
+  right: 0.25rem;
   translate: 0 -50%;
   display: grid;
-  padding: 0.3rem;
+  place-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
   border: 0;
   background: none;
 }
@@ -374,6 +383,7 @@ html:has(.reels) body {
 }
 
 .comment-chip {
+  position: relative;
   margin-right: 0.4rem;
   padding: 0 0.4rem;
   border: 0;
@@ -384,7 +394,14 @@ html:has(.reels) body {
   font-variant-numeric: tabular-nums;
 }
 
+.comment-chip::after {
+  content: "";
+  position: absolute;
+  inset: -0.75rem -0.2rem;
+}
+
 .comment-delete {
+  min-height: 2.75rem;
   padding: 0.2rem 0.4rem;
   border: 0;
   background: none;
@@ -394,6 +411,7 @@ html:has(.reels) body {
 
 .comment-form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.5rem;
   padding: 0.75rem 1rem max(0.75rem, env(safe-area-inset-bottom));
   border-top: 1px solid var(--sheet-line);
@@ -403,12 +421,15 @@ html:has(.reels) body {
 .comment-form textarea,
 .share-result input {
   min-width: 0;
+  min-height: 2.75rem;
   padding: 0.55rem 0.8rem;
   border: 0;
-  border-radius: 1.2rem;
+  border-radius: 1.4rem;
   background: rgb(255 255 255 / 0.08);
   color: #fff;
   font: inherit;
+  /* iOS zooms the page when a focused field is smaller than 16px. */
+  font-size: 1rem;
 }
 
 .comment-form textarea {
@@ -435,9 +456,10 @@ html:has(.reels) body {
 .comment-post,
 .share-create,
 .share-result button {
+  min-height: 2.75rem;
   padding: 0.55rem 1rem;
   border: 0;
-  border-radius: 1.2rem;
+  border-radius: 1.4rem;
   background: var(--accent);
   font-weight: 700;
 }
@@ -475,6 +497,7 @@ html:has(.reels) body {
 }
 
 .share-choice {
+  min-height: 2.75rem;
   padding: 0.6rem 0.2rem;
   border: 1px solid var(--sheet-line);
   border-radius: 0.7rem;
@@ -534,9 +557,10 @@ html:has(.reels) body {
 }
 
 .share-links button {
+  min-height: 2.75rem;
   padding: 0.35rem 0.8rem;
   border: 1px solid rgb(255 255 255 / 0.25);
-  border-radius: 1rem;
+  border-radius: 1.4rem;
   background: none;
   font-size: 0.85rem;
   font-weight: 600;
@@ -560,6 +584,31 @@ html:has(.reels) body {
 .reels-expired p {
   margin: 0;
   color: var(--ink-soft);
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .reels-top {
+    width: 100%;
+    background: none;
+  }
+
+  .reel-rail {
+    right: auto;
+    bottom: 1rem;
+    left: calc(100% + 0.75rem);
+  }
+
+  .reel-caption {
+    right: calc(100% + 0.75rem);
+    left: auto;
+    width: calc((100vw - var(--reel-width)) / 2 - 1.5rem);
+    padding: 0 0 1.25rem;
+    background: none;
+  }
+
+  .sheet {
+    max-height: 88dvh;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
